@@ -14,7 +14,7 @@ require (
 	github.com/google/go-github/v89 v89.0.0
 	github.com/nelkinda/health-go v0.0.1
 	github.com/oklog/run v1.2.0
-	github.com/prometheus/alertmanager v0.35.0
+	github.com/prometheus/alertmanager v0.35.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.74.0
 	github.com/thanos-io/objstore v0.0.0-20260615134008-fb6fd3a5170a
