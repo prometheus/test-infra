@@ -2151,12 +2151,210 @@ data:
                 "type": "stat"
             },
             {
+                "datasource": {
+                    "type": "prometheus",
+                    "uid": "P86B77AEF8F12A5FA"
+                },
+                "description": "CPU usage delta of unrelated system daemons (kube-proxy, netd, gke-metadata-server) between the PR and Ref VMs. Because these daemons do fixed background work, nonzero values indicate host-level VM speed skew (e.g. turbo frequency or SMT/neighbor contention), not Prometheus changes.\n",
+                "fieldConfig": {
+                    "defaults": {
+                        "color": {
+                            "mode": "palette-classic"
+                        },
+                        "custom": {
+                            "axisBorderShow": false,
+                            "axisCenteredZero": true,
+                            "axisColorMode": "text",
+                            "axisLabel": "",
+                            "axisPlacement": "auto",
+                            "barAlignment": 0,
+                            "drawStyle": "line",
+                            "fillOpacity": 10,
+                            "gradientMode": "none",
+                            "hideFrom": {
+                                "legend": false,
+                                "tooltip": false,
+                                "viz": false
+                            },
+                            "insertNulls": false,
+                            "lineInterpolation": "linear",
+                            "lineWidth": 1,
+                            "pointSize": 5,
+                            "scaleDistribution": {
+                                "type": "linear"
+                            },
+                            "showPoints": "never",
+                            "spanNulls": false,
+                            "stacking": {
+                                "group": "A",
+                                "mode": "none"
+                            },
+                            "thresholdsStyle": {
+                                "mode": "dashed"
+                            }
+                        },
+                        "mappings": [],
+                        "thresholds": {
+                            "mode": "absolute",
+                            "steps": [
+                                {
+                                    "color": "green",
+                                    "value": null
+                                },
+                                {
+                                    "color": "red",
+                                    "value": 0
+                                }
+                            ]
+                        },
+                        "unit": "percentunit"
+                    },
+                    "overrides": []
+                },
+                "gridPos": {
+                    "h": 8,
+                    "w": 16,
+                    "x": 0,
+                    "y": 29
+                },
+                "id": 90,
+                "options": {
+                    "legend": {
+                        "calcs": [
+                            "mean",
+                            "max"
+                        ],
+                        "displayMode": "table",
+                        "placement": "bottom",
+                        "showLegend": true
+                    },
+                    "tooltip": {
+                        "maxHeight": 600,
+                        "mode": "multi",
+                        "sort": "none"
+                    }
+                },
+                "targets": [
+                    {
+                        "datasource": {
+                            "type": "prometheus",
+                            "uid": "P86B77AEF8F12A5FA"
+                        },
+                        "editorMode": "code",
+                        "expr": "quantile(0.5, (sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1))))",
+                        "intervalFactor": 2,
+                        "legendFormat": "HostIndex (median)",
+                        "range": true,
+                        "refId": "A",
+                        "step": 10
+                    },
+                    {
+                        "datasource": {
+                            "type": "prometheus",
+                            "uid": "P86B77AEF8F12A5FA"
+                        },
+                        "editorMode": "code",
+                        "expr": "(sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))",
+                        "intervalFactor": 2,
+                        "legendFormat": "{{container}}",
+                        "range": true,
+                        "refId": "B",
+                        "step": 10
+                    }
+                ],
+                "title": "rate[10m] Node Host Speed Check (PR vs Ref: 0% means matched VMs)",
+                "type": "timeseries"
+            },
+            {
+                "datasource": {
+                    "type": "prometheus",
+                    "uid": "P86B77AEF8F12A5FA"
+                },
+                "description": "Host-adjusted Prometheus CPU delta (raw Prometheus CPU % minus HostIndex %) alongside HostIndex % (median CPU diff of kube-proxy, netd, and gke-metadata-server). Large HostIndex values indicate VM-level host speed skew rather than Prometheus code changes.\n",
+                "fieldConfig": {
+                    "defaults": {
+                        "color": {
+                            "mode": "thresholds"
+                        },
+                        "mappings": [],
+                        "thresholds": {
+                            "mode": "absolute",
+                            "steps": [
+                                {
+                                    "color": "green",
+                                    "value": null
+                                },
+                                {
+                                    "color": "red",
+                                    "value": 0
+                                }
+                            ]
+                        },
+                        "unit": "percentunit"
+                    },
+                    "overrides": []
+                },
+                "gridPos": {
+                    "h": 8,
+                    "w": 8,
+                    "x": 16,
+                    "y": 29
+                },
+                "id": 91,
+                "options": {
+                    "colorMode": "value",
+                    "graphMode": "area",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                        "calcs": [
+                            "mean"
+                        ],
+                        "fields": "",
+                        "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "value_and_name",
+                    "wideLayout": true
+                },
+                "pluginVersion": "11.0.0",
+                "targets": [
+                    {
+                        "datasource": {
+                            "type": "prometheus",
+                            "uid": "P86B77AEF8F12A5FA"
+                        },
+                        "editorMode": "code",
+                        "expr": "((sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"test-pr.*\"}[10m])) - sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"}[10m]))) / sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"}[10m]))) - (quantile(0.5, (sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))))",
+                        "intervalFactor": 2,
+                        "legendFormat": "Host-Adjusted CPU (Prom - HostIndex)",
+                        "range": true,
+                        "refId": "A",
+                        "step": 10
+                    },
+                    {
+                        "datasource": {
+                            "type": "prometheus",
+                            "uid": "P86B77AEF8F12A5FA"
+                        },
+                        "editorMode": "code",
+                        "expr": "quantile(0.5, (sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1))))",
+                        "intervalFactor": 2,
+                        "legendFormat": "HostIndex (Node Speed Diff)",
+                        "range": true,
+                        "refId": "B",
+                        "step": 10
+                    }
+                ],
+                "type": "stat"
+            },
+            {
                 "collapsed": false,
                 "gridPos": {
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 29
+                    "y": 37
                 },
                 "id": 86,
                 "panels": [],
@@ -2228,7 +2426,7 @@ data:
                     "h": 9,
                     "w": 16,
                     "x": 0,
-                    "y": 30
+                    "y": 38
                 },
                 "id": 85,
                 "options": {
@@ -2314,7 +2512,7 @@ data:
                     "h": 9,
                     "w": 8,
                     "x": 16,
-                    "y": 30
+                    "y": 38
                 },
                 "id": 88,
                 "options": {
@@ -2417,7 +2615,7 @@ data:
                     "h": 8,
                     "w": 16,
                     "x": 0,
-                    "y": 39
+                    "y": 47
                 },
                 "id": 87,
                 "options": {
@@ -2503,7 +2701,7 @@ data:
                     "h": 8,
                     "w": 8,
                     "x": 16,
-                    "y": 39
+                    "y": 47
                 },
                 "id": 89,
                 "options": {
@@ -2547,7 +2745,7 @@ data:
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 47
+                    "y": 55
                 },
                 "id": 79,
                 "panels": [
@@ -3506,7 +3704,7 @@ data:
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 48
+                    "y": 56
                 },
                 "id": 45,
                 "panels": [],
@@ -3588,7 +3786,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 0,
-                    "y": 49
+                    "y": 57
                 },
                 "id": 7,
                 "options": {
@@ -3690,7 +3888,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 8,
-                    "y": 49
+                    "y": 57
                 },
                 "id": 84,
                 "options": {
@@ -3791,7 +3989,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 16,
-                    "y": 49
+                    "y": 57
                 },
                 "id": 83,
                 "options": {
@@ -3890,7 +4088,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 0,
-                    "y": 56
+                    "y": 64
                 },
                 "id": 6,
                 "options": {
@@ -4023,7 +4221,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 8,
-                    "y": 56
+                    "y": 64
                 },
                 "id": 9,
                 "options": {
@@ -4133,7 +4331,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 16,
-                    "y": 56
+                    "y": 64
                 },
                 "id": 37,
                 "options": {
@@ -4233,7 +4431,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 0,
-                    "y": 63
+                    "y": 71
                 },
                 "id": 82,
                 "options": {
@@ -4333,7 +4531,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 8,
-                    "y": 63
+                    "y": 71
                 },
                 "id": 81,
                 "options": {
@@ -4434,7 +4632,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 0,
-                    "y": 70
+                    "y": 78
                 },
                 "id": 33,
                 "options": {
@@ -4535,7 +4733,7 @@ data:
                     "h": 7,
                     "w": 8,
                     "x": 8,
-                    "y": 70
+                    "y": 78
                 },
                 "id": 65,
                 "options": {
@@ -4580,7 +4778,7 @@ data:
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 77
+                    "y": 85
                 },
                 "id": 47,
                 "panels": [
@@ -5275,7 +5473,7 @@ data:
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 78
+                    "y": 86
                 },
                 "id": 80,
                 "panels": [
@@ -5691,7 +5889,7 @@ data:
                     "h": 1,
                     "w": 24,
                     "x": 0,
-                    "y": 79
+                    "y": 87
                 },
                 "id": 78,
                 "panels": [
