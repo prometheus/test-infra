@@ -120,6 +120,10 @@ spec:
       tolerations:
         - key: node-role.kubernetes.io/master
           effect: NoSchedule
+        - key: isolation
+          operator: Equal
+          value: prometheus
+          effect: NoSchedule
       volumes:
         - name: config
           configMap:
