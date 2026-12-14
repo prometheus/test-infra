@@ -2270,7 +2270,7 @@ data:
                     "type": "prometheus",
                     "uid": "P86B77AEF8F12A5FA"
                 },
-                "description": "Host-adjusted Prometheus CPU delta (raw Prometheus CPU % minus HostIndex %) alongside HostIndex % (median CPU diff of kube-proxy, netd, and gke-metadata-server). Large HostIndex values indicate VM-level host speed skew rather than Prometheus code changes.\n",
+                "description": "Median CPU usage delta of unrelated system daemons (kube-proxy, netd, gke-metadata-server) between the PR and Ref VMs. Values near 0% indicate matched VMs; large positive or negative values indicate host-level VM speed skew rather than Prometheus code changes.\n",
                 "fieldConfig": {
                     "defaults": {
                         "color": {
@@ -2325,24 +2325,11 @@ data:
                             "uid": "P86B77AEF8F12A5FA"
                         },
                         "editorMode": "code",
-                        "expr": "((sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"test-pr.*\"}[10m])) - sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"}[10m]))) / sum(rate(process_cpu_seconds_total{job=\"prometheus\",namespace=\"prombench-${prNumber}\",prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"}[10m]))) - (quantile(0.5, (sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))))",
-                        "intervalFactor": 2,
-                        "legendFormat": "Host-Adjusted CPU (Prom - HostIndex)",
-                        "range": true,
-                        "refId": "A",
-                        "step": 10
-                    },
-                    {
-                        "datasource": {
-                            "type": "prometheus",
-                            "uid": "P86B77AEF8F12A5FA"
-                        },
-                        "editorMode": "code",
                         "expr": "quantile(0.5, (sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"test-pr.*\"} == 1))) - sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1)))) / sum by (container) (label_replace(rate(container_cpu_usage_seconds_total{node_name=\"prometheus-${prNumber}\", container=~\"kube-proxy|netd|gke-metadata-server\"}[10m]), \"nodeName\", \"$1\", \"instance\", \"(.*)\") * on (nodeName) group_left() (max by (nodeName) (up{job=\"prometheus\", namespace=\"prombench-${prNumber}\", prometheus=~\"(test+).*\", prometheus!~\"test-pr.*\"} == 1))))",
                         "intervalFactor": 2,
                         "legendFormat": "HostIndex (Node Speed Diff)",
                         "range": true,
-                        "refId": "B",
+                        "refId": "A",
                         "step": 10
                     }
                 ],
