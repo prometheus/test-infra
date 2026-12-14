@@ -2190,7 +2190,7 @@ data:
                                 "mode": "none"
                             },
                             "thresholdsStyle": {
-                                "mode": "dashed"
+                                "mode": "area"
                             }
                         },
                         "mappings": [],
@@ -2198,12 +2198,24 @@ data:
                             "mode": "absolute",
                             "steps": [
                                 {
-                                    "color": "green",
+                                    "color": "red",
                                     "value": null
                                 },
                                 {
+                                    "color": "yellow",
+                                    "value": -0.05
+                                },
+                                {
+                                    "color": "green",
+                                    "value": -0.02
+                                },
+                                {
+                                    "color": "yellow",
+                                    "value": 0.02
+                                },
+                                {
                                     "color": "red",
-                                    "value": 0
+                                    "value": 0.05
                                 }
                             ]
                         },
@@ -2281,12 +2293,24 @@ data:
                             "mode": "absolute",
                             "steps": [
                                 {
-                                    "color": "green",
+                                    "color": "red",
                                     "value": null
                                 },
                                 {
+                                    "color": "yellow",
+                                    "value": -0.05
+                                },
+                                {
+                                    "color": "green",
+                                    "value": -0.02
+                                },
+                                {
+                                    "color": "yellow",
+                                    "value": 0.02
+                                },
+                                {
                                     "color": "red",
-                                    "value": 0
+                                    "value": 0.05
                                 }
                             ]
                         },
