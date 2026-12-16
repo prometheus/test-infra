@@ -802,16 +802,6 @@ spec:
       - name: prometheus
         image: quay.io/prometheus/busybox:latest
         imagePullPolicy: Always
-        # The prometheus-builder takes a while to build
-        # so make sure to start it before the release deployment.
-        # Mark it ready only when prometheus is started.
-        # This way we have the least time difference in the scraped metrics.
-        readinessProbe:
-          tcpSocket:
-            port: 9090
-          initialDelaySeconds: 30
-          periodSeconds: 2
-          failureThreshold: 30
         command: ["/usr/bin/prometheus"]
         args: [
           "--web.external-url=http://{{ .DOMAIN_NAME }}/{{ .PR_NUMBER }}/prometheus-pr",
@@ -823,8 +813,6 @@ spec:
           requests:
             cpu: 2
             memory: 20Gi
-          limits:
-            cpu: 4
         volumeMounts:
         - name: config-volume
           mountPath: /etc/prometheus
@@ -849,6 +837,11 @@ spec:
       nodeSelector:
         node-name: prometheus-{{ .PR_NUMBER }}
         isolation: prometheus
+      tolerations:
+      - key: isolation
+        operator: Equal
+        value: prometheus
+        effect: NoSchedule
 ---
 apiVersion: v1
 kind: Service

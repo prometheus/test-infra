@@ -7,13 +7,20 @@ cluster:
   - name: prometheus-{{ .PR_NUMBER }} # Each for single Prometheus.
     initialnodecount: 2
     config:
-      machinetype: n1-highmem-8
+      machinetype: n2-highmem-8
+      mincpuplatform: "Intel Ice Lake"
+      advancedmachinefeatures:
+        threadspercore: 1 # Disable SMT to prevent noisy-neighbor sibling contention.
       imagetype: COS_CONTAINERD
       disksizegb: 100
       localssdcount: 1  #SSD is used to give fast-lookup to Prometheus servers being benchmarked.
       labels:
         isolation: prometheus
         node-name: prometheus-{{ .PR_NUMBER }}
+      taints:
+      - key: isolation
+        value: prometheus
+        effect: 1 # containerpb.NodeTaint_NO_SCHEDULE; keeps kube-dns and unrelated pods off benchmark VMs.
   - name: nodes-{{ .PR_NUMBER }} # For fake-webservers, loadgen and sink.
     initialnodecount: 1
     config:

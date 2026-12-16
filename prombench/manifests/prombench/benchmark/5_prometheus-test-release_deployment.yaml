@@ -798,8 +798,6 @@ spec:
           requests:
             cpu: 2
             memory: 20Gi
-          limits:
-            cpu: 4
         volumeMounts:
         - name: config-volume
           mountPath: /etc/prometheus
@@ -820,6 +818,11 @@ spec:
       nodeSelector:
         node-name: prometheus-{{ .PR_NUMBER }}
         isolation: prometheus
+      tolerations:
+      - key: isolation
+        operator: Equal
+        value: prometheus
+        effect: NoSchedule
 ---
 apiVersion: v1
 kind: Service
