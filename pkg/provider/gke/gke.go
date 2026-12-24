@@ -190,7 +190,7 @@ func (c *GKE) K8SDeploymentsParse(*kingpin.ParseContext) error {
 	return nil
 }
 
-// checkDeploymentVarsAndFiles checks whether the requied deployment vars are passed.
+// checkDeploymentVarsAndFiles checks whether the required deployment vars are passed.
 func (c *GKE) checkDeploymentVarsAndFiles() error {
 	reqDepVars := []string{"GKE_PROJECT_ID", "ZONE", "CLUSTER_NAME"}
 	for _, k := range reqDepVars {
@@ -596,7 +596,7 @@ func (c *GKE) ResourceApply(*kingpin.ParseContext) error {
 	return nil
 }
 
-// ResourceDelete calls k8s.ResourceDelete to apply the k8s objects in the manifest files.
+// ResourceDelete calls k8s.ResourceDelete to delete the k8s objects in the manifest files.
 func (c *GKE) ResourceDelete(*kingpin.ParseContext) error {
 	if err := c.k8sProvider.ResourceDelete(c.k8sResources); err != nil {
 		log.Fatal("error while deleting objects from a manifest file err:", err)

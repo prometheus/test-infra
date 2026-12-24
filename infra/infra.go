@@ -34,17 +34,17 @@ func main() {
 
 	app := kingpin.New(filepath.Base(os.Args[0]), "The prometheus/test-infra deployment tool")
 	app.HelpFlag.Short('h')
-	app.Flag("file", "yaml file or folder  that describes the parameters for the object that will be deployed.").
+	app.Flag("file", "yaml file or folder that describes the parameters for the object that will be deployed.").
 		Short('f').
 		ExistingFilesOrDirsVar(&dr.DeploymentFiles)
-	app.Flag("vars", "When provided it will substitute the token holders in the yaml file. Follows the standard golang template formating - {{ .hashStable }}.").
+	app.Flag("vars", "When provided it will substitute the token holders in the yaml file. Follows the standard golang template formatting - {{ .hashStable }}.").
 		Short('v').
 		StringMapVar(&dr.FlagDeploymentVars)
 
 	g := gke.New(dr)
 	k8sGKE := app.Command("gke", `Google container engine provider - https://cloud.google.com/kubernetes-engine/`).
 		Action(g.SetupDeploymentResources)
-	k8sGKE.Flag("auth", "json authentication for the project. Accepts a filepath or an env variable that includes tha json data. If not set the tool will use the GOOGLE_APPLICATION_CREDENTIALS env variable (export GOOGLE_APPLICATION_CREDENTIALS=service-account.json). https://cloud.google.com/iam/docs/creating-managing-service-account-keys.").
+	k8sGKE.Flag("auth", "json authentication for the project. Accepts a filepath or an env variable that includes the json data. If not set the tool will use the GOOGLE_APPLICATION_CREDENTIALS env variable (export GOOGLE_APPLICATION_CREDENTIALS=service-account.json). https://cloud.google.com/iam/docs/creating-managing-service-account-keys.").
 		PlaceHolder("service-account.json").
 		Short('a').
 		StringVar(&g.Auth)
@@ -75,7 +75,7 @@ func main() {
 		Action(g.AllNodepoolsDeleted)
 
 	// K8s resource operations.
-	k8sGKEResource := k8sGKE.Command("resource", `Apply and delete different k8s resources - deployments, services, config maps etc.Required variables -v GKE_PROJECT_ID, -v ZONE: -west1-b -v CLUSTER_NAME`).
+	k8sGKEResource := k8sGKE.Command("resource", `Apply and delete different k8s resources - deployments, services, config maps etc. Required variables -v GKE_PROJECT_ID, -v ZONE: -west1-b -v CLUSTER_NAME`).
 		Action(g.NewGKEClient).
 		Action(g.K8SDeploymentsParse).
 		Action(g.NewK8sProvider)
@@ -112,7 +112,7 @@ func main() {
 	e := eks.New(dr)
 	k8sEKS := app.Command("eks", "Amazon Elastic Kubernetes Service - https://aws.amazon.com/eks").
 		Action(e.SetupDeploymentResources)
-	k8sEKS.Flag("auth", "filename which consist eks credentials.").
+	k8sEKS.Flag("auth", "filename which contains eks credentials.").
 		PlaceHolder("credentials").
 		Short('a').
 		StringVar(&e.Auth)
@@ -143,7 +143,7 @@ func main() {
 		Action(e.AllNodeGroupsDeleted)
 
 	// K8s resource operations.
-	k8sEKSResource := k8sEKS.Command("resource", `Apply and delete different k8s resources - deployments, services, config maps etc.Required variables -v ZONE:us-east-2 -v CLUSTER_NAME:test `).
+	k8sEKSResource := k8sEKS.Command("resource", `Apply and delete different k8s resources - deployments, services, config maps etc. Required variables -v ZONE:us-east-2 -v CLUSTER_NAME:test `).
 		Action(e.NewEKSClient).
 		Action(e.K8SDeploymentsParse).
 		Action(e.NewK8sProvider)

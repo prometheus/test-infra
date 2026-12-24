@@ -47,7 +47,7 @@ func newStore(tsdbPath, objectConfig, objectPath string, logger *slog.Logger) (*
 
 	bucket, err := client.NewBucket(log.NewNopLogger(), configBytes, "block-sync", nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create bucket existence:%w", err)
+		return nil, fmt.Errorf("failed to create bucket: %w", err)
 	}
 	path, err := os.ReadFile(objectPath)
 	if err != nil {

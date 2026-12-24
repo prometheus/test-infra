@@ -147,7 +147,7 @@ func (c *EKS) NewEKSClient(*kingpin.ParseContext) error {
 	return nil
 }
 
-// checkDeploymentVarsAndFiles checks whether the requied deployment vars are passed.
+// checkDeploymentVarsAndFiles checks whether the required deployment vars are passed.
 func (c *EKS) checkDeploymentVarsAndFiles() error {
 	reqDepVars := []string{"ZONE", "CLUSTER_NAME"}
 	for _, k := range reqDepVars {
@@ -596,7 +596,7 @@ func (c *EKS) ResourceApply(*kingpin.ParseContext) error {
 	return nil
 }
 
-// ResourceDelete calls k8s.ResourceDelete to apply the k8s objects in the manifest files.
+// ResourceDelete calls k8s.ResourceDelete to delete the k8s objects in the manifest files.
 func (c *EKS) ResourceDelete(*kingpin.ParseContext) error {
 	if err := c.k8sProvider.ResourceDelete(c.k8sResources); err != nil {
 		return fmt.Errorf("error while deleting objects from a manifest file err: %w", err)

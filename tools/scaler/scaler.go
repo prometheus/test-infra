@@ -102,7 +102,7 @@ func main() {
 		Required().
 		Short('f').
 		ExistingFilesOrDirsVar(&s.k8sClient.DeploymentFiles)
-	k8sApp.Flag("vars", "When provided it will substitute the token holders in the yaml file. Follows the standard golang template formating - {{ .hashStable }}.").
+	k8sApp.Flag("vars", "When provided it will substitute the token holders in the yaml file. Follows the standard golang template formatting - {{ .hashStable }}.").
 		Short('v').
 		StringMapVar(&s.k8sClient.DeploymentVars)
 	k8sApp.Arg("max", "Number of Replicas to scale up.").
