@@ -132,7 +132,7 @@ func applyTemplateVars(content []byte, deploymentVars map[string]string) ([]byte
 	fileContentParsed := bytes.NewBufferString("")
 	t := template.New("resource").Option("missingkey=error")
 	t = t.Funcs(template.FuncMap{
-		// k8s objects can't have dots(.) se we add a custom function to allow normalising the variable values.
+		// k8s objects can't have dots(.) so we add a custom function to allow normalising the variable values.
 		"normalise": func(t string) string {
 			return strings.ReplaceAll(t, ".", "-")
 		},
