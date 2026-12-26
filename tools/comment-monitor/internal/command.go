@@ -114,8 +114,11 @@ func (c *Command) GenerateSuccessComment() (string, error) {
 		argsCpy[k] = v
 	}
 	for _, e := range os.Environ() {
-		tmp := strings.Split(e, "=")
-		argsCpy[tmp[0]] = tmp[1]
+		k, v, ok := strings.Cut(e, "=")
+		if !ok {
+			continue
+		}
+		argsCpy[k] = v
 	}
 
 	var buf bytes.Buffer
@@ -167,8 +170,8 @@ func ParseCommand(cfg *Config, comment string) (_ *Command, ok bool, err *Comman
 		i = len(comment)
 	}
 	cmdLine := comment[:i]
-	rest := strings.Split(strings.TrimSpace(cmdLine[len(prefix.Prefix):]), " ")
-	if len(rest) == 0 || rest[0] == "" {
+	rest := strings.Fields(cmdLine[len(prefix.Prefix):])
+	if len(rest) == 0 {
 		return nil, false, &CommandParseError{
 			error: fmt.Errorf("no matching command found for comment line: %v", cmdLine),
 			help:  fmt.Sprintf("Incorrect `%v` syntax; no matching command found.\n\n%s", prefix.Prefix, prefix.Help),

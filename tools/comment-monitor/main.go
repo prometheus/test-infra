@@ -132,7 +132,11 @@ func (d *dispatcher) readConfigAndSecrets() (*internal.Config, []byte, string, e
 		}
 		return r, nil
 	})
-	return res.(result).cfg, res.(result).whSecret, res.(result).ghToken, err
+	if err != nil {
+		return nil, nil, "", err
+	}
+	r := res.(result)
+	return r.cfg, r.whSecret, r.ghToken, nil
 }
 
 func handleErr(w http.ResponseWriter, logger *slog.Logger, errMsg string, statusCode int, err error) {
