@@ -4,10 +4,16 @@ on:
     paths:
       - 'prombench/manifests/cluster-infra/grafana_dashboard_dashboards_noparse.yaml'
       - 'prombench/manifests/cluster-infra/dashboards/**'
+      - 'scripts/sync-dashboards-to-configmap.sh'
+      - 'scripts/test_dashboard_generation.py'
+      - '.github/workflows/generate-dashboards.yaml'
   push:
     paths:
       - 'prombench/manifests/cluster-infra/grafana_dashboard_dashboards_noparse.yaml'
       - 'prombench/manifests/cluster-infra/dashboards/**'
+      - 'scripts/sync-dashboards-to-configmap.sh'
+      - 'scripts/test_dashboard_generation.py'
+      - '.github/workflows/generate-dashboards.yaml'
 permissions:
   contents: read
 
@@ -19,5 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test dashboard generation
+        run: python3 -m unittest discover -s scripts -p 'test_dashboard_generation.py' -v
       - name: Verify dashboard generation
         run: make --always-make generate-dashboards-cm && git diff --exit-code
