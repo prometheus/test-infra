@@ -193,6 +193,56 @@ func TestParseCommand(t *testing.T) {
 	})
 }
 
+func TestParseCommand_RepeatedWhitespace(t *testing.T) {
+	c, err := ParseConfig("testdata/testconfig.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	testParseCommand(t, c, []parseCommandCase{
+		{
+			comment: "/prombench  v3.0.0",
+			expect:  testCommand(eventTypeStart, map[string]string{"RELEASE": "v3.0.0"}),
+		},
+		{
+			comment: "/prombench   restart    v3.0.0",
+			expect:  testCommand(eventTypeRestart, map[string]string{"RELEASE": "v3.0.0"}),
+		},
+		{
+			comment: "/prombench restart\tv3.0.0",
+			expect:  testCommand(eventTypeRestart, map[string]string{"RELEASE": "v3.0.0"}),
+		},
+		{
+			comment: "/prombench  cancel   ",
+			expect:  testCommand(eventTypeStop, map[string]string{}),
+		},
+	})
+
+	pc := parseProdCommentMonitorConfig(t)
+	testParseCommand(t, pc, []parseCommandCase{
+		{
+			comment: "/prombench v3.0.0  --bench.version=mybranch   --bench.directory=manifests/prombench",
+			expect:  testCommand(eventTypeStart, map[string]string{"RELEASE": "v3.0.0", "BENCHMARK_VERSION": "mybranch", "BENCHMARK_DIRECTORY": "manifests/prombench"}),
+		},
+	})
+}
+
+func TestGenerateSuccessComment_EnvValueWithEquals(t *testing.T) {
+	t.Setenv("COMMENT_MONITOR_TEST_URL", "https://example.com/path?a=b&c=d")
+	t.Setenv("COMMENT_MONITOR_TEST_EMPTY", "")
+
+	cmd := &Command{
+		Args:                   map[string]string{},
+		SuccessCommentTemplate: "{{.COMMENT_MONITOR_TEST_URL}}|{{.COMMENT_MONITOR_TEST_EMPTY}}",
+	}
+	got, err := cmd.GenerateSuccessComment()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if expected := "https://example.com/path?a=b&c=d|"; got != expected {
+		t.Fatalf("expected %q, got %q", expected, got)
+	}
+}
+
 func parseProdCommentMonitorConfig(t *testing.T) *Config {
 	const prodCommentMonitorConfigMap = "../../../prombench/manifests/cluster-infra/7a_commentmonitor_configmap_noparse.yaml"
 
