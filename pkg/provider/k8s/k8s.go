@@ -61,7 +61,7 @@ type Resource struct {
 
 // K8s holds the fields used to generate API request from within a cluster.
 type K8s struct {
-	clt          *kubernetes.Clientset
+	clt          kubernetes.Interface
 	ApiExtClient *apiServerExtensionsClient.Clientset
 	// DeploymentFiles files provided from the cli.
 	DeploymentFiles []string
@@ -1098,6 +1098,10 @@ func (c *K8s) clusterRoleDelete(resource runtime.Object) error {
 		client := c.clt.RbacV1().ClusterRoles()
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1116,6 +1120,10 @@ func (c *K8s) clusterRoleBindingDelete(resource runtime.Object) error {
 		client := c.clt.RbacV1().ClusterRoleBindings()
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1137,6 +1145,10 @@ func (c *K8s) configMapDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().ConfigMaps(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1158,6 +1170,10 @@ func (c *K8s) daemonsetDelete(resource runtime.Object) error {
 		client := c.clt.AppsV1().DaemonSets(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1179,6 +1195,10 @@ func (c *K8s) deploymentDelete(resource runtime.Object) error {
 		client := c.clt.AppsV1().Deployments(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1200,6 +1220,10 @@ func (c *K8s) statefulSetDelete(resource runtime.Object) error {
 		client := c.clt.AppsV1().StatefulSets(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1221,6 +1245,10 @@ func (c *K8s) jobDelete(resource runtime.Object) error {
 		client := c.clt.BatchV1().Jobs(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1242,6 +1270,10 @@ func (c *K8s) customResourceDelete(resource runtime.Object) error {
 		client := c.ApiExtClient.ApiextensionsV1beta1().CustomResourceDefinitions()
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1264,6 +1296,10 @@ func (c *K8s) ingressDelete(resource runtime.Object) error {
 		client := c.clt.NetworkingV1().Ingresses(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1288,6 +1324,10 @@ func (c *K8s) ingressClassDelete(resource runtime.Object) error {
 	client := c.clt.NetworkingV1().IngressClasses()
 	err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{})
 	if err != nil {
+		if apiErrors.IsNotFound(err) {
+			log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+			return nil
+		}
 		return fmt.Errorf("resource deletion failed - kind: %v, name: %v: %w", kind, req.Name, err)
 	}
 
@@ -1304,6 +1344,10 @@ func (c *K8s) namespaceDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().Namespaces()
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleting - kind: %v , name: %v", kind, req.Name)
@@ -1328,6 +1372,10 @@ func (c *K8s) roleDelete(resource runtime.Object) error {
 		client := c.clt.RbacV1().Roles(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1349,6 +1397,10 @@ func (c *K8s) roleBindingDelete(resource runtime.Object) error {
 		client := c.clt.RbacV1().RoleBindings(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1370,6 +1422,10 @@ func (c *K8s) serviceDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().Services(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1391,6 +1447,10 @@ func (c *K8s) serviceAccountDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().ServiceAccounts(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1411,6 +1471,10 @@ func (c *K8s) secretDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().Secrets(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1431,6 +1495,10 @@ func (c *K8s) persistentVolumeClaimDelete(resource runtime.Object) error {
 		client := c.clt.CoreV1().PersistentVolumeClaims(req.Namespace)
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
@@ -1449,6 +1517,10 @@ func (c *K8s) validatingWebhookConfigurationDelete(resource runtime.Object) erro
 		client := c.clt.AdmissionregistrationV1().ValidatingWebhookConfigurations()
 		delPolicy := apiMetaV1.DeletePropagationForeground
 		if err := client.Delete(c.ctx, req.Name, apiMetaV1.DeleteOptions{PropagationPolicy: &delPolicy}); err != nil {
+			if apiErrors.IsNotFound(err) {
+				log.Printf("resource already absent - kind: %v , name: %v", kind, req.Name)
+				return nil
+			}
 			return fmt.Errorf("resource delete failed - kind: %v, name: %v: %w", kind, req.Name, err)
 		}
 		log.Printf("resource deleted - kind: %v , name: %v", kind, req.Name)
