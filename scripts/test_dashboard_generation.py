@@ -23,6 +23,10 @@ class DashboardGenerationTest(unittest.TestCase):
                 result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True)
 
                 self.assertNotEqual(result.returncode, 0)
+                stderr = result.stderr.decode()
+                self.assertIn("prombench/manifests/cluster-infra/dashboards/broken.json", stderr)
+                expected_error = "JSONDecodeError" if content == '{"panel": }\n' else "Invalid JSON constant"
+                self.assertIn(expected_error, stderr)
                 self.assertEqual(configmap.read_text(), "existing configmap\n")
 
     def test_valid_json_generates_configmap(self):

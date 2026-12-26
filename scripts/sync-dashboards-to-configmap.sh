@@ -5,7 +5,7 @@ set -e
 # Validate all dashboards before replacing the generated ConfigMap.
 for file in prombench/manifests/cluster-infra/dashboards/*; do
     [ -e "$file" ] || continue
-    python3 - "$file" <<'PY'
+    if ! python3 - "$file" <<'PY'
 import json
 import sys
 
@@ -13,8 +13,13 @@ def reject_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
 
 with open(sys.argv[1], encoding="utf-8") as dashboard:
+    # Avoid Python's integer digit limit; validation does not need numeric values.
     json.load(dashboard, parse_constant=reject_constant, parse_int=str)
 PY
+    then
+        printf 'Failed to validate dashboard: %s\n' "$file" >&2
+        exit 1
+    fi
 done
 
 echo 'apiVersion: v1' > prombench/manifests/cluster-infra/grafana_dashboard_dashboards_noparse.yaml
