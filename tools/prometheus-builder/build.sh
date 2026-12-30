@@ -34,7 +34,17 @@ if ! git fetch origin pull/$PR_NUMBER/head:pr-branch; then
     exit 1;
 fi
 
-git checkout pr-branch
+git checkout pr-branch || exit 1
+
+# Go automatically uses default.pgo in the main package directory.
+if [[ -n ${PGO_PROFILE:-} ]]; then
+    if [[ ! -f "$PGO_PROFILE" || ! -s "$PGO_PROFILE" ]]; then
+        echo "ERROR:: PGO_PROFILE must point to a non-empty CPU profile" >&2
+        exit 1
+    fi
+    echo ">> Building Prometheus with CPU profile $PGO_PROFILE"
+    cp "$PGO_PROFILE" cmd/prometheus/default.pgo || exit 1
+fi
 
 echo ">> Creating prometheus binaries"
 if ! make build PROMU_BINARIES="prometheus"; then
