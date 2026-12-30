@@ -45,6 +45,9 @@ func TestNodesGKEManifestUnmarshal(t *testing.T) {
 		t.Fatalf("UnmarshalStrict failed: %v", err)
 	}
 
+	if got := clusterName(req); got != "projects/test-project/locations/europe-west3-a/clusters/test-infra" {
+		t.Errorf("unexpected cluster name: %q", got)
+	}
 	if got := len(req.Cluster.NodePools); got != 2 {
 		t.Fatalf("expected 2 node pools, got %d", got)
 	}
@@ -72,5 +75,21 @@ func TestNodesGKEManifestUnmarshal(t *testing.T) {
 	taint := cfg.Taints[0]
 	if taint.Key != "isolation" || taint.Value != "prometheus" || taint.Effect != containerpb.NodeTaint_NO_SCHEDULE {
 		t.Errorf("unexpected taint: %+v", taint)
+	}
+}
+
+func TestNormalizeParent(t *testing.T) {
+	for _, tc := range []struct{ manifest, want string }{
+		{"projectid: old\nzone: us-east1-b", "projects/old/locations/us-east1-b"},
+		{"parent: projects/new/locations/us-east1\nprojectid: old\nzone: us-east1-b", "projects/new/locations/us-east1"},
+	} {
+		req := &containerpb.CreateClusterRequest{}
+		if err := yamlGo.UnmarshalStrict([]byte(tc.manifest), req); err != nil {
+			t.Fatal(err)
+		}
+		normalizeParent(req)
+		if req.Parent != tc.want {
+			t.Errorf("got parent %q, want %q", req.Parent, tc.want)
+		}
 	}
 }
