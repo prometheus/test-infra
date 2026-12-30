@@ -1,5 +1,4 @@
-zone: {{ .ZONE }}
-projectid: {{ .GKE_PROJECT_ID }}
+parent: projects/{{ .GKE_PROJECT_ID }}/locations/{{ .ZONE }}
 cluster:
   name: {{ .CLUSTER_NAME }}
   nodepools:

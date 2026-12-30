@@ -163,7 +163,6 @@ func (c *GKE) K8SDeploymentsParse(*kingpin.ParseContext) error {
 	if err != nil {
 		log.Fatalf("Couldn't parse deployment files: %v", err)
 	}
-
 	for _, deployment := range deploymentResource {
 		decode := scheme.Codecs.UniversalDeserializer().Decode
 		k8sObjects := make([]runtime.Object, 0)
@@ -204,16 +203,31 @@ func (c *GKE) checkDeploymentVarsAndFiles() error {
 	return nil
 }
 
+// normalizeParent accepts older manifests that specify projectid and zone separately.
+func normalizeParent(req *containerpb.CreateClusterRequest) {
+	//nolint:staticcheck // Support legacy manifests.
+	if req.Parent == "" && req.ProjectId != "" && req.Zone != "" {
+		//nolint:staticcheck // Support legacy manifests.
+		req.Parent = fmt.Sprintf("projects/%s/locations/%s", req.ProjectId, req.Zone)
+	}
+	//nolint:staticcheck // Send only the canonical parent.
+	req.ProjectId, req.Zone = "", ""
+}
+
+func clusterName(req *containerpb.CreateClusterRequest) string {
+	return req.Parent + "/clusters/" + req.Cluster.Name
+}
+
 // ClusterCreate create a new cluster or applies changes to an existing cluster.
 func (c *GKE) ClusterCreate(*kingpin.ParseContext) error {
-	req := &containerpb.CreateClusterRequest{}
 	for _, deployment := range c.gkeResources {
+		req := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, req); err != nil {
 			log.Fatalf("Error parsing the cluster deployment file %s:%v", deployment.FileName, err)
 		}
+		normalizeParent(req)
 
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		log.Printf("Cluster create request: name:'%v', project `%s`,zone `%s`", req.Cluster.Name, req.ProjectId, req.Zone)
+		log.Printf("Creating cluster %q", clusterName(req))
 		_, err := c.clientGKE.CreateCluster(c.ctx, req)
 		if err != nil {
 			log.Fatalf("Couldn't create cluster '%v', file:%v ,err: %v", req.Cluster.Name, deployment.FileName, err)
@@ -222,8 +236,8 @@ func (c *GKE) ClusterCreate(*kingpin.ParseContext) error {
 		err = provider.RetryUntilTrue(
 			fmt.Sprintf("creating cluster:%v", req.Cluster.Name),
 			provider.GlobalRetryCount,
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			func() (bool, error) { return c.clusterRunning(req.Zone, req.ProjectId, req.Cluster.Name) })
+
+			func() (bool, error) { return c.clusterRunning(clusterName(req)) })
 		if err != nil {
 			log.Fatalf("creating cluster err:%v", err)
 		}
@@ -235,25 +249,18 @@ func (c *GKE) ClusterCreate(*kingpin.ParseContext) error {
 func (c *GKE) ClusterDelete(*kingpin.ParseContext) error {
 	// Use CreateClusterRequest struct to pass the UnmarshalStrict validation and
 	// than use the result to create the DeleteClusterRequest
-	reqC := &containerpb.CreateClusterRequest{}
 	for _, deployment := range c.gkeResources {
+		reqC := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, reqC); err != nil {
 			log.Fatalf("Error parsing the cluster deployment file %s:%v", deployment.FileName, err)
 		}
-		reqD := &containerpb.DeleteClusterRequest{
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			ProjectId: reqC.ProjectId,
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			Zone: reqC.Zone,
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			ClusterId: reqC.Cluster.Name,
-		}
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		log.Printf("Removing cluster '%v', project '%v', zone '%v'", reqD.ClusterId, reqD.ProjectId, reqD.Zone)
+		normalizeParent(reqC)
+		reqD := &containerpb.DeleteClusterRequest{Name: clusterName(reqC)}
 
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
+		log.Printf("Removing cluster %q", reqD.Name)
+
 		err := provider.RetryUntilTrue(
-			fmt.Sprintf("deleting cluster:%v", reqD.ClusterId),
+			fmt.Sprintf("deleting cluster:%v", reqD.Name),
 			provider.GlobalRetryCount,
 			func() (bool, error) { return c.clusterDeleted(reqD) })
 		if err != nil {
@@ -278,23 +285,16 @@ func (c *GKE) clusterDeleted(req *containerpb.DeleteClusterRequest) (bool, error
 			log.Printf("Cluster in 'FailedPrecondition' state '%s'", err)
 			return false, nil
 		}
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		return false, fmt.Errorf("deleting cluster:%v: %w", req.ClusterId, err)
+
+		return false, fmt.Errorf("deleting cluster:%v: %w", req.Name, err)
 	}
 	log.Printf("cluster status: `%v`", rep.Status)
 	return false, nil
 }
 
 // clusterRunning checks whether a cluster is in a running state.
-func (c *GKE) clusterRunning(zone, projectID, clusterID string) (bool, error) {
-	req := &containerpb.GetClusterRequest{
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ProjectId: projectID,
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		Zone: zone,
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ClusterId: clusterID,
-	}
+func (c *GKE) clusterRunning(name string) (bool, error) {
+	req := &containerpb.GetClusterRequest{Name: name}
 	cluster, err := c.clientGKE.GetCluster(c.ctx, req)
 	if err != nil {
 		// We don't consider none existing cluster error a failure. So don't return an error here.
@@ -312,31 +312,23 @@ func (c *GKE) clusterRunning(zone, projectID, clusterID string) (bool, error) {
 		return true, nil
 	}
 	//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-	log.Printf("Cluster '%v' status:%v , %v", projectID, cluster.Status, cluster.StatusMessage)
+	log.Printf("Cluster '%v' status:%v , %v", name, cluster.Status, cluster.StatusMessage)
 	return false, nil
 }
 
 // NodePoolCreate creates a new k8s node-pool in an existing cluster.
 func (c *GKE) NodePoolCreate(*kingpin.ParseContext) error {
-	reqC := &containerpb.CreateClusterRequest{}
-
 	for _, deployment := range c.gkeResources {
+		reqC := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, reqC); err != nil {
 			log.Fatalf("Error parsing the cluster deployment file %s:%v", deployment.FileName, err)
 		}
+		normalizeParent(reqC)
 
 		for _, node := range reqC.Cluster.NodePools {
-			reqN := &containerpb.CreateNodePoolRequest{
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				ProjectId: reqC.ProjectId,
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				Zone: reqC.Zone,
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				ClusterId: reqC.Cluster.Name,
-				NodePool:  node,
-			}
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			log.Printf("Cluster nodepool create request: cluster '%v', nodepool '%v' , project `%s`,zone `%s`", reqN.ClusterId, reqN.NodePool.Name, reqN.ProjectId, reqN.Zone)
+			reqN := &containerpb.CreateNodePoolRequest{Parent: clusterName(reqC), NodePool: node}
+
+			log.Printf("Creating node pool %q under %q", reqN.NodePool.Name, reqN.Parent)
 
 			err := provider.RetryUntilTrue(
 				fmt.Sprintf("nodepool creation:%v", reqN.NodePool.Name),
@@ -352,8 +344,8 @@ func (c *GKE) NodePoolCreate(*kingpin.ParseContext) error {
 				fmt.Sprintf("checking nodepool running status for:%v", reqN.NodePool.Name),
 				provider.GlobalRetryCount,
 				func() (bool, error) {
-					//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-					return c.nodePoolRunning(reqN.Zone, reqN.ProjectId, reqN.ClusterId, reqN.NodePool.Name)
+
+					return c.nodePoolRunning(reqN.Parent + "/nodePools/" + reqN.NodePool.Name)
 				})
 			if err != nil {
 				log.Fatalf("Couldn't create cluster nodepool '%v', file:%v ,err: %v", node.Name, deployment.FileName, err)
@@ -389,29 +381,20 @@ func (c *GKE) nodePoolCreated(req *containerpb.CreateNodePoolRequest) (bool, err
 func (c *GKE) NodePoolDelete(*kingpin.ParseContext) error {
 	// Use CreateNodePoolRequest struct to pass the UnmarshalStrict validation and
 	// than use the result to create the DeleteNodePoolRequest
-	reqC := &containerpb.CreateClusterRequest{}
 	for _, deployment := range c.gkeResources {
+		reqC := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, reqC); err != nil {
 			log.Fatalf("Error parsing the cluster deployment file %s:%v", deployment.FileName, err)
 		}
+		normalizeParent(reqC)
 
 		for _, node := range reqC.Cluster.NodePools {
-			reqD := &containerpb.DeleteNodePoolRequest{
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				ProjectId: reqC.ProjectId,
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				Zone: reqC.Zone,
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				ClusterId: reqC.Cluster.Name,
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				NodePoolId: node.Name,
-			}
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			log.Printf("Removing cluster node pool: `%v`,  cluster '%v', project '%v', zone '%v'", reqD.NodePoolId, reqD.ClusterId, reqD.ProjectId, reqD.Zone)
+			reqD := &containerpb.DeleteNodePoolRequest{Name: clusterName(reqC) + "/nodePools/" + node.Name}
+			log.Printf("Removing node pool %q", reqD.Name)
 
 			err := provider.RetryUntilTrue(
-				//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-				fmt.Sprintf("deleting nodepool:%v", reqD.NodePoolId),
+
+				fmt.Sprintf("deleting nodepool:%v", reqD.Name),
 				provider.GlobalRetryCount,
 				func() (bool, error) { return c.nodePoolDeleted(reqD) })
 			if err != nil {
@@ -447,17 +430,8 @@ func (c *GKE) nodePoolDeleted(req *containerpb.DeleteNodePoolRequest) (bool, err
 }
 
 // nodePoolRunning checks whether a nodepool has been created and is running.
-func (c *GKE) nodePoolRunning(zone, projectID, clusterID, poolName string) (bool, error) {
-	req := &containerpb.GetNodePoolRequest{
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ProjectId: projectID,
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		Zone: zone,
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ClusterId: clusterID,
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		NodePoolId: poolName,
-	}
+func (c *GKE) nodePoolRunning(name string) (bool, error) {
+	req := &containerpb.GetNodePoolRequest{Name: name}
 	rep, err := c.clientGKE.GetNodePool(c.ctx, req)
 	if err != nil {
 		// We don't consider none existing cluster node pool a failure. So don't return an error here.
@@ -485,16 +459,15 @@ func (c *GKE) nodePoolRunning(zone, projectID, clusterID, poolName string) (bool
 
 // AllNodepoolsRunning returns an error if at least one node pool is not running.
 func (c *GKE) AllNodepoolsRunning(*kingpin.ParseContext) error {
-	reqC := &containerpb.CreateClusterRequest{}
-
 	for _, deployment := range c.gkeResources {
+		reqC := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, reqC); err != nil {
 			return fmt.Errorf("error parsing the cluster deployment file %s: %w", deployment.FileName, err)
 		}
+		normalizeParent(reqC)
 
 		for _, node := range reqC.Cluster.NodePools {
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			isRunning, err := c.nodePoolRunning(reqC.Zone, reqC.ProjectId, reqC.Cluster.Name, node.Name)
+			isRunning, err := c.nodePoolRunning(clusterName(reqC) + "/nodePools/" + node.Name)
 			if err != nil {
 				log.Fatalf("error fetching nodePool info")
 			}
@@ -509,16 +482,15 @@ func (c *GKE) AllNodepoolsRunning(*kingpin.ParseContext) error {
 
 // AllNodepoolsDeleted returns an error if at least one nodepool is not deleted.
 func (c *GKE) AllNodepoolsDeleted(*kingpin.ParseContext) error {
-	reqC := &containerpb.CreateClusterRequest{}
-
 	for _, deployment := range c.gkeResources {
+		reqC := &containerpb.CreateClusterRequest{}
 		if err := yamlGo.UnmarshalStrict(deployment.Content, reqC); err != nil {
 			return fmt.Errorf("error parsing the cluster deployment file %s: %w", deployment.FileName, err)
 		}
+		normalizeParent(reqC)
 
 		for _, node := range reqC.Cluster.NodePools {
-			//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-			isRunning, err := c.nodePoolRunning(reqC.Zone, reqC.ProjectId, reqC.Cluster.Name, node.Name)
+			isRunning, err := c.nodePoolRunning(clusterName(reqC) + "/nodePools/" + node.Name)
 			if err != nil {
 				log.Fatalf("error fetching nodePool info")
 			}
@@ -534,14 +506,7 @@ func (c *GKE) AllNodepoolsDeleted(*kingpin.ParseContext) error {
 // NewK8sProvider sets the k8s provider used for deploying k8s manifests.
 func (c *GKE) NewK8sProvider(*kingpin.ParseContext) error {
 	// Get the authentication certificate for the cluster using the GKE client.
-	req := &containerpb.GetClusterRequest{
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ProjectId: c.DeploymentVars["GKE_PROJECT_ID"],
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		Zone: c.DeploymentVars["ZONE"],
-		//nolint:staticcheck // SA1019 - Ignore "Do not use.".
-		ClusterId: c.DeploymentVars["CLUSTER_NAME"],
-	}
+	req := &containerpb.GetClusterRequest{Name: fmt.Sprintf("projects/%s/locations/%s/clusters/%s", c.DeploymentVars["GKE_PROJECT_ID"], c.DeploymentVars["ZONE"], c.DeploymentVars["CLUSTER_NAME"])}
 	rep, err := c.clientGKE.GetCluster(c.ctx, req)
 	if err != nil {
 		log.Fatalf("failed to get cluster details: %v", err)
